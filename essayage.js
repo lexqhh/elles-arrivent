@@ -9,7 +9,7 @@
   // Repère du suivi : X = côté, Y = vers les orteils, Z = vers le haut.
   const MODELES = {
     demo: { url: 'modeles/demo.glb', echelle: 0.95, position: [0, -0.02, 0], cuit: true, bas: -0.29 },
-    vraie: { url: 'modeles/chaussure-pied.glb', echelle: 1, position: [0, 0, 0], cuit: false, bas: -0.42 }
+    vraie: { url: 'modeles/chaussure.glb', echelle: 1.3, position: [0.02, 0.045, -0.43], tourne: true, cuit: false, bas: -0.43 }
   };
   const modele = MODELES[params.get('modele')] || MODELES[window.MODELE_ESSAYAGE || 'vraie'];
 
@@ -53,6 +53,19 @@
     return m;
   }
 
+  // Le masque ne garde que la jambe : le reste du pied est dans la chaussure.
+  function jambeSeule(m) {
+    if (modele.cuit) return;
+    m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g.attributes.position, v = new THREE.Vector3(), garde = [];
+    for (let i = 0; i < p.count; i += 3) {
+      const t = [0, 1, 2].map(k => v.fromBufferAttribute(p, i + k).applyMatrix4(m.matrix).clone());
+      if (t.every(q => q.y < -.13)) t.forEach(q => garde.push(q.x * .86, q.y * .94 - .02, q.z));
+    }
+    const n = new THREE.BufferGeometry(); n.setAttribute('position', new THREE.Float32BufferAttribute(garde, 3));
+    n.setIndex([...Array(garde.length / 3).keys()]); n.computeVertexNormals();
+    m.geometry = n; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.updateMatrix();
+  }
+
   function lumieres(scene) {
     if (modele.cuit) return;
     scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f86, 1.25));
@@ -90,6 +103,7 @@
         VTOCanvas: $('chaussures'), handTrackerCanvas: $('camera'), NNs: [nn], maxHandsDetected: 2,
         videoSettings: { videoElement: video },
         stabilizationSettings: { NNSwitchMask: { isRightHand: false, isFlipped: false } },
+        hideTrackerIfDetectionLost: false, // on garde la pose un court instant, voir suivi()
         landmarksStabilizerSpec: { minCutOff: .001, beta: 5 },
         callbackTrack: suivi
       });
@@ -98,12 +112,24 @@
       lumieres(three.scene);
 
       const groupe = new THREE.Group(); groupe.name = 'chaussure';
+      if (modele.tourne) chaussure.rotation.x = Math.PI / 2; // modèle : haut = Y, avant = -Z
       chaussure.scale.multiplyScalar(modele.echelle); chaussure.position.add(new THREE.Vector3().fromArray(modele.position));
       groupe.add(chaussure, ombre());
       groupe.updateMatrixWorld(true);
       HandTrackerThreeHelper.add_threeObject(groupe);
+      if (modele.tourne) { // chaussure gauche : logos remis dans le bon sens
+        const flanc = await new Promise(ok => new THREE.TextureLoader().load('modeles/flanc-gauche.jpg', ok, undefined, () => ok(null)));
+        if (flanc) { flanc.flipY = false; flanc.encoding = THREE.sRGBEncoding; }
+        const nomme = (o, n) => { for (let q = o; q; q = q.parent) if (q.name === n) return true; return false; }, faits = new Set();
+        three.trackersLeft.forEach(tr => tr.traverse(o => {
+          if (!o.isMesh) return;
+          if (nomme(o, 'talon') && !faits.has(o.geometry)) { faits.add(o.geometry); const v = o.geometry.attributes.uv; for (let i = 0; i < v.count; i++) v.setX(i, 1 - v.getX(i)); v.needsUpdate = true; }
+          if (nomme(o, 'lateral') && flanc) { o.material = o.material.clone(); o.material.map = flanc; }
+        }));
+      }
       const occ = masque.children[0];
       occ.scale.multiplyScalar(.95); occ.position.add(new THREE.Vector3(0, -.02, 0));
+      jambeSeule(occ);
       HandTrackerThreeHelper.add_threeOccluder(occ);
       groupeManuel(groupe);
 
@@ -133,6 +159,7 @@
       const p = pose[i];
       if (e.isDetected) { n++; if (!p.on) { p.on = true; if (mtn - (p.fin || -1e9) > 1500) p.t = 0; } }
       else if (p.on) { p.on = false; p.fin = mtn; }
+      if (!p.on && mtn - (p.fin || -1e9) > 450) three.trackersParent[i].visible = false;
       p.t = Math.min(1.2, p.t + dt / .9);
       // la chaussure tombe sur le pied et rebondit un peu
       const k = rebond(p.t);
