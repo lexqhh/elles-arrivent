@@ -3,7 +3,7 @@ import * as son from './src/son.js';
 const $ = i => document.getElementById(i), borne = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), attendre = ms => new Promise(r => setTimeout(r, ms));
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IL = 900, IH = 1962;
-const PARTIES = { a: [0, 55], b: [4, 73], c: [0, 95], d: [0, 71] }; // ruban, papier, boîte, rotation
+const PARTIES = { a: [0, 55], b: [4, 73], c: [0, 95], d: [0, 239] }; const TOUR = 240, ZONE = [.24, .80]; // ruban, papier, boîte, rotation
 const nom = (p, i) => `images/${p}${String(i).padStart(3, '0')}.webp`;
 
 // ---------- chargement et décodage ----------
@@ -19,25 +19,32 @@ async function charger(liste, suivi) {
   }));
 }
 const suite = p => { const [a, b] = PARTIES[p]; return Array.from({ length: b - a + 1 }, (_, i) => nom(p, a + i)); };
-const chargement = {};
+const grossier = () => { const vu = new Set(), l = []; for (const p of [8, 4, 2, 1]) for (let i = 0; i < TOUR; i += p) if (!vu.has(i)) { vu.add(i); l.push(nom('d', i)); } return l; };
+const complet = p => { const l = p === 'd' ? grossier().slice(0, 60) : suite(p); return l.every(n => blobs.has(n)) && (p !== 'd' || petites.size >= 40); };
+const petites = new Map(); let socle = null; // vues réduites, toujours prêtes pour les gestes rapides
 function decoder(n) {
   if (pret.has(n) || encours.has(n) || !blobs.has(n) || encours.size > 5) return;
   encours.add(n); createImageBitmap(blobs.get(n)).then(b => pret.set(n, b)).catch(() => {}).finally(() => encours.delete(n));
 }
 let partie = 'a', image = 0, sens = 1, montree = null; // image : position (décimale) dans la partie
 const tour = (p, i) => { const [a, b] = PARTIES[p], n = b - a + 1; return p === 'd' ? ((i % n) + n) % n : borne(i, a, b); };
-function choisir() {
-  const i = tour(partie, Math.round(image)), veut = [nom(partie, i)];
-  for (let k = 1; k < 9; k++) veut.push(nom(partie, tour(partie, i + k * sens)));
-  for (let k = 1; k < 4; k++) veut.push(nom(partie, tour(partie, i - k * sens)));
+const loin = (a, b) => { const d = Math.abs(a - b); return Math.min(d, TOUR - d); };
+let allure = 0, dernierRot = 0; // vues par seconde
+function choisir(dt) {
+  if (partie === 'd') { allure += ((image - dernierRot) / dt - allure) * .35; dernierRot = image; } else dernierRot = image;
+  const i = tour(partie, Math.round(image)), d = partie === 'd', pas = d ? borne(Math.round(Math.abs(allure) / 60), 1, 12) : 1, dir = d ? (allure < -2 ? -1 : 1) : sens;
+  const existe = k => { if (!d) return nom(partie, tour(partie, k)); for (let e = 0; e < 8; e++) { for (const q of [tour('d', k + e), tour('d', k - e)]) if (blobs.has(nom('d', q))) return nom('d', q); } return nom('d', tour('d', k)); };
+  const veut = [existe(i)]; for (let k = 1; k < 9; k++) veut.push(existe(i + k * pas * dir)); for (let k = 1; k < 4; k++) veut.push(existe(i - k * dir));
   const apres = { a: 'b', b: 'c', c: 'd' }[partie]; if (apres && i > PARTIES[partie][1] - 6) for (let k = 0; k < 4; k++) veut.push(nom(apres, PARTIES[apres][0] + k));
-  veut.forEach(decoder); const garde = new Set(veut); let mieux = null, ecart = 5;
-  for (const [n, b] of pret) {
-    if (n[7] === partie) { let d = Math.abs(+n.slice(8, 11) - i); if (partie === 'd') d = Math.min(d, 72 - d); if (d < ecart) { ecart = d; mieux = b; } }
-  }
-  if (mieux) montree = mieux;
-  for (const [n, b] of pret) if (!garde.has(n) && b !== montree) { pret.delete(n); b.close(); }
+  if (partie === 'c' && i > 80) veut.push(nom('c', 95));
+  veut.forEach(decoder); const garde = new Set(veut); let mieux = null, ecart = d ? Math.max(4, pas) + 1 : 5;
+  for (const [n, b] of pret) if (n[7] === partie) { const e = d ? loin(+n.slice(8, 11), i) : Math.abs(+n.slice(8, 11) - i); if (e < ecart) { ecart = e; mieux = b; } }
+  if (!mieux && d && petites.size) { const q = tour('d', Math.round(i / 5) * 5); mieux = petites.get(q) || null; }
+  if (mieux) { montree = mieux; surSocle = d; }
+  if (!socle && pret.has(nom('c', 95))) socle = pret.get(nom('c', 95));
+  for (const [n, b] of pret) if (!garde.has(n) && b !== montree && b !== socle) { pret.delete(n); b.close(); }
 }
+let surSocle = false;
 
 // ---------- dessin ----------
 const toile = $('scene'), x = toile.getContext('2d', { alpha: true }); let L = 0, H = 0, dpr = 1, cadre = { x: 0, y: 0, w: 0, h: 0 };
@@ -57,7 +64,7 @@ const poussiere = []; let eclat = 0, tremble = 0, zoom = 0, incl = { x: 0, y: 0,
 function dessiner(dt, t) {
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, L, H); x.save();
   if (cadre.large) { x.beginPath(); x.roundRect(cadre.x, Math.max(0, cadre.y), cadre.w, Math.min(H, cadre.h), 18); x.clip(); }
-  if (montree) { const z = 1.035 + zoom * .03, w = cadre.w * z, h = cadre.h * z; x.drawImage(montree, cadre.x - (w - cadre.w) / 2 - incl.x * cadre.w * .013 + tremble * Math.sin(t * 61), cadre.y - (h - cadre.h) * .62 - incl.y * cadre.h * .006, w, h); }
+  if (montree) { x.imageSmoothingQuality = 'high'; const z = 1.035 + zoom * .03, w = cadre.w * z, h = cadre.h * z; const gx = cadre.x - (w - cadre.w) / 2 - incl.x * cadre.w * .013 + tremble * Math.sin(t * 61), gy = cadre.y - (h - cadre.h) * .62 - incl.y * cadre.h * .006; if (surSocle) { if (socle) x.drawImage(socle, gx, gy, w, h); x.drawImage(montree, gx, gy + h * ZONE[0], w, h * (ZONE[1] - ZONE[0])); } else x.drawImage(montree, gx, gy, w, h); }
   if (eclat > .01) { // la lumière sort de la boîte
     const [bx, by] = point(.49, .665), r = cadre.w * (.75 + .06 * Math.sin(t * 1.7)); x.globalCompositeOperation = 'screen'; x.globalAlpha = eclat * .55; x.drawImage(halo, bx - r, by - r * 1.15, r * 2, r * 1.8);
     if (Math.random() < eclat * dt * 34) poussiere.push({ x: bx + alea(-.3, .3) * cadre.w, y: by + alea(-.02, .03) * cadre.h, vx: alea(-9, 9), vy: -alea(24, 88), v: 0, d: alea(1.8, 3.8), r: alea(1.6, 4.4), f: alea(0, 6) });
@@ -77,7 +84,8 @@ let etape = 'accueil', p = 0, vise = 0, fini = false, auto = 0, tC = 0, rot = 0,
 const DUREE_C = 96 / 30;
 function consigne(t) { const c = $('consigne'); if (t) c.textContent = t; c.classList.toggle('la', !!t); }
 function geste(u0, v0, u1, v1) { const d = $('doigt'); if (u0 == null) { d.hidden = true; return; } const [a, b] = point(u0, v0), [c, e] = point(u1, v1); [['--x0', a], ['--y0', b], ['--x1', c], ['--y1', e]].forEach(([k, v]) => d.style.setProperty(k, v + 'px')); d.hidden = false; }
-let relance = 0; const montrer = (etp, t, g, delai) => { clearTimeout(relance); relance = setTimeout(() => { if (etape === etp && !appui && !fini) { consigne(t); geste(...g); } }, delai); };
+let veutOuvrir = false; const patiente = () => { if (!$('consigne').classList.contains('la')) consigne('Encore une seconde…'); };
+let relance = 0; const montrer = (etp, t, g, delai) => { clearTimeout(relance); relance = setTimeout(() => { if (etape === etp && !appui && !fini && !veutOuvrir) { consigne(t); geste(...g); } }, delai); };
 const INVITES = { ruban: ['Tire le ruban', [.49, .64, .47, .83]], papier: ['Déchire le papier', [.42, .66, .86, .62]], boite: ['Soulève le couvercle', [.48, .68, .48, .42]] };
 const inviter = (delai = 0) => { const i = INVITES[etape]; if (i) montrer(etape, i[0], i[1], delai); };
 function aller(e) {
@@ -94,14 +102,14 @@ function boucle(dt, t) {
     const avant = p; p += (vise - p) * Math.min(1, dt * 16); if (Math.abs(vise - p) < .0015) p = vise; sens = p >= avant ? 1 : -1;
     const [a, b] = PARTIES[partie]; image = a + p * (b - a);
     const vit = Math.abs(p - avant) / dt; bruitT -= dt; if (vit > .05 && bruitT < 0 && p < .8) { etape === 'ruban' ? son.satin(borne(vit * 1.4, .25, 1)) : son.dechire(borne(vit * 1.1, .2, 1)); bruitT = etape === 'ruban' ? .07 : .075; }
-    if (p >= .999) aller(etape === 'ruban' ? 'papier' : 'boite');
-  } else if (etape === 'boite') { tremble = appui ? 2 : 0; }
+    if (p >= .999) { const q = etape === 'ruban' ? 'b' : 'c'; if (complet(q)) aller(etape === 'ruban' ? 'papier' : 'boite'); else patiente(); }
+  } else if (etape === 'boite') { tremble = appui || veutOuvrir ? 2 : 0; if (veutOuvrir) { if (complet('d')) { veutOuvrir = false; aller('ouvre'); } else patiente(); } }
   else if (etape === 'ouvre') { tremble = 0; const suivante = nom('c', Math.min(95, Math.ceil(tC * 30))); if (pret.has(suivante) || tC === .22) tC += dt; sens = 1; image = Math.min(95, tC * 30); eclat += (borne((tC - .45) / .7) - eclat) * Math.min(1, dt * 5); if (tC >= DUREE_C) aller('tourne'); }
   else if (etape === 'tourne' || etape === 'lettre') {
-    if (!appui) { rot += (elan + (Math.abs(elan) < 4 && !calme ? 5.5 : 0)) * dt; elan *= Math.exp(-dt * 2.4); } sens = elan < -4 ? -1 : 1; image = rot; eclat += (.62 - eclat) * Math.min(1, dt);
+    if (!appui) { rot += (elan + (Math.abs(elan) < 14 && !calme ? 20 : 0)) * dt; elan *= Math.exp(-dt * 2.2); } sens = elan < -4 ? -1 : 1; image = rot; eclat += (.62 - eclat) * Math.min(1, dt);
   }
   zoom += ((etape === 'accueil' ? 0 : 1) - zoom) * Math.min(1, dt * 1.6); incl.x += (incl.bx - incl.x) * Math.min(1, dt * 6); incl.y += (incl.by - incl.y) * Math.min(1, dt * 6);
-  choisir(); dessiner(dt, t);
+  choisir(dt); dessiner(dt, t);
 }
 
 // ---------- doigt, clavier, inclinaison ----------
@@ -111,12 +119,12 @@ toile.addEventListener('pointermove', e => {
   const dx = e.clientX - appui.x, dy = e.clientY - appui.y;
   if (etape === 'ruban' && !fini) { vise = borne(appui.p + Math.max(0, dy) / (H * .42)); if (vise > .56) fini = true; }
   if (etape === 'papier' && !fini) { vise = borne(appui.p + Math.hypot(dx, dy) / (L * 1.05)); if (vise > .5) fini = true; }
-  if (etape === 'boite' && (dy < -H * .07)) aller('ouvre');
-  if (etape === 'tourne') { const n = performance.now(), d = (e.clientX - appui.l) / cadre.w * 46; rot += d; tournee += Math.abs(d); elan = elan * .6 + .4 * d / Math.max(.008, (n - appui.t) / 1000); appui.t = n; appui.l = e.clientX; if (tournee > 20 && !dit) { dit = true; consigne('Les vraies arrivent bientôt'); setTimeout(() => { if (etape === 'tourne') consigne(''); }, 4200); } if (tournee > 34) $('lire').hidden = false; }
+  if (etape === 'boite' && (dy < -H * .07)) veutOuvrir = true;
+  if (etape === 'tourne') { const n = performance.now(), d = (e.clientX - appui.l) / cadre.w * 150; rot += d; tournee += Math.abs(d); elan = elan * .6 + .4 * d / Math.max(.008, (n - appui.t) / 1000); appui.t = n; appui.l = e.clientX; if (tournee > 66 && !dit) { dit = true; consigne('Les vraies arrivent bientôt'); setTimeout(() => { if (etape === 'tourne') consigne(''); }, 4200); } if (tournee > 110) $('lire').hidden = false; }
 });
-['pointerup', 'pointercancel'].forEach(n => toile.addEventListener(n, () => { if (appui && etape === 'boite' && n === 'pointerup') { aller('ouvre'); return; } if (appui && etape === 'tourne') { elan = performance.now() - appui.t > 90 ? 0 : borne(elan, -160, 160); } appui = null; if (!fini) inviter(1500); }));
+['pointerup', 'pointercancel'].forEach(n => toile.addEventListener(n, () => { if (appui && etape === 'boite' && n === 'pointerup') { veutOuvrir = true; appui = null; return; } if (appui && etape === 'tourne') { elan = performance.now() - appui.t > 90 ? 0 : borne(elan, -520, 520); } appui = null; if (!fini) inviter(1500); }));
 toile.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.target.closest('button')) return; if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { geste(); consigne(''); if (etape === 'ruban' || etape === 'papier') fini = true; else if (etape === 'boite') aller('ouvre'); } if (etape === 'tourne') { if (e.code === 'ArrowRight') elan = 40; if (e.code === 'ArrowLeft') elan = -40; } });
+addEventListener('keydown', e => { if (e.target.closest('button')) return; if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { geste(); consigne(''); if (etape === 'ruban' || etape === 'papier') fini = true; else if (etape === 'boite') veutOuvrir = true; } if (etape === 'tourne') { if (e.code === 'ArrowRight') elan = 130; if (e.code === 'ArrowLeft') elan = -130; } });
 let gyro = false, zero = null;
 function incliner(e) { if (e.gamma == null) return; gyro = true; const b = borne(e.beta, -80, 80), g = borne(e.gamma, -60, 60); if (!zero) zero = { b, g }; zero.b += (b - zero.b) * .005; zero.g += (g - zero.g) * .005; incl.bx = borne((g - zero.g) / 20, -1.2, 1.2); incl.by = borne((b - zero.b) / 24, -1, 1); }
 $('partir').onclick = async () => {
@@ -124,25 +132,37 @@ $('partir').onclick = async () => {
   try { if (typeof DeviceOrientationEvent !== 'undefined') { if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return; addEventListener('deviceorientation', incliner); } } catch (e) { /* sans inclinaison, tout marche quand même */ }
 };
 
-// ---------- lettre ----------
+// ---------- ticket de caisse ----------
 const deB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function lireMessage() {
   try {
     const cle = new URLSearchParams(location.hash.slice(1)).get('k'), r = await fetch('message.json'); if (!r.ok) throw 0; const m = await r.json(); if (m.clair) return m.clair; if (!cle) throw 0;
     const k = await crypto.subtle.importKey('raw', deB64(cle), 'AES-GCM', false, ['decrypt']); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(m.iv) }, k, deB64(m.texte)));
-  } catch (e) { return 'Joyeux Noël, Maman.'; }
+  } catch (e) { return 'Joyeux Noël Maman.\nJe t’aime.'; }
 }
 const message = lireMessage();
+{ // trois bandes surpiquées, puis un sapin en code-barres
+  let g = ''; for (let i = 0; i < 3; i++) { const u = 18 + i * 84; g += `<path d="M${u} 92l62-92h52l-62 92z" fill="#e3bfae"/>`; for (let k = 1; k < 5; k++) g += `<path d="M${u + k * 10.4} 92l62-92" stroke="#5a3a34" stroke-width="1.5" stroke-dasharray="4.5 3.5"/>`; } $('bandes').innerHTML = g;
+  let b = '', x0 = 14, n = 7; const suivant = () => (n = (n * 73 + 41) % 101) / 101; while (x0 < 186) { const w = 1.4 + suivant() * 4.2, c = Math.abs(x0 + w / 2 - 100) / 86, noir = (y0, y1) => { if (y1 - y0 > 1) b += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="${(y1 - y0).toFixed(1)}" fill="#1b1719"/>`; }; let sol = 12; for (let q = 0; q < 3; q++) { const large = .40 + q * .29, base = 50 + q * 39, h = 38 + q * 14; if (c < large) noir(Math.max(sol, base - (1 - c / large) * h), base); sol = base + 4; } if (c < .11) noir(132, 148); x0 += w + 1.3 + suivant() * 2.6; } b += '<path d="M100 1l2.600 5.700 6.200.700-4.600 4.200 1.300 6.100-5.500-3.100-5.500 3.100 1.300-6.100-4.600-4.200 6.200-.700z" fill="#c08a2e"/>'; $('sapin').innerHTML = b;
+}
+let vite = calme; $('caisse').addEventListener('click', () => { vite = true; });
 $('lire').onclick = async () => {
-  etape = 'lettre'; appui = null; consigne(''); $('lire').hidden = true; $('lettre').hidden = false; if ($('texte').childElementCount) return; const T = $('texte'), txt = await message; await document.fonts.load('1rem "Playwrite FR Moderne"').catch(() => {});
+  etape = 'lettre'; appui = null; consigne(''); $('lire').hidden = true; const C = $('caisse'), R = $('rouleau'), K = $('ticket'), T = $('texte'); C.hidden = false; if (T.childElementCount) return;
+  C.classList.add('imprime'); K.style.visibility = 'hidden'; const txt = (await message).trim(); await document.fonts.load('1rem "Playwrite FR Moderne"').catch(() => {});
   const large = T.clientWidth, jauge = document.createElement('span'); jauge.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; T.append(jauge); const lignes = [];
   for (const par of txt.split('\n')) { let l = ''; for (const mot of par.split(' ')) { jauge.textContent = l ? l + ' ' + mot : mot; if (jauge.offsetWidth > large && l) { lignes.push(l); l = mot; } else l = jauge.textContent; } lignes.push(l); }
   T.textContent = ''; const E = lignes.map(l => { const d = document.createElement('div'); d.className = 'ligne'; d.textContent = l; T.append(d); return d; });
-  await new Promise(r => setTimeout(r, 800)); let vite = calme; $('feuille').addEventListener('click', () => { vite = true; });
-  for (const [i, d] of E.entries()) { const n = lignes[i].length; if (!n) { d.classList.add('ecrite'); await new Promise(r => setTimeout(r, vite ? 0 : 250)); continue; } const ms = vite ? 60 : n * 46; d.style.transitionDuration = ms + 'ms'; void d.offsetWidth; d.classList.add('ecrite'); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const f = performance.now() + ms; while (performance.now() < f && !(vite && ms > 60)) { son.plume(); await new Promise(r => setTimeout(r, 170)); } if (vite) d.style.transitionDuration = '60ms'; }
-  await new Promise(r => setTimeout(r, 500)); $('suite').hidden = false;
+  // le papier sort de la fente, ligne par ligne
+  const haut = K.offsetTop, vue = R.clientHeight, total = K.offsetHeight; let sorti = 0; const place = () => { K.style.transform = `translateY(${vue - haut - sorti}px)`; }; place(); K.style.visibility = ''; await attendre(vite ? 0 : 450);
+  let prec = performance.now(), prochain = 0; await new Promise(fin => requestAnimationFrame(function sortir(t) { const dt = Math.min(.05, (t - prec) / 1000); prec = t; if (t > prochain) { son.imprime(); prochain = t + 95; } const rythme = Math.sin(t / 47) > -.35 ? 1.35 : .12; sorti = Math.min(total, sorti + dt * (vite ? 2600 : 190 * rythme)); place(); sorti < total ? requestAnimationFrame(sortir) : fin(); }));
+  son.arrache(); K.style.transition = 'transform .16s'; K.style.transform = `translateY(${vue - haut - total - 14}px) rotate(-1.6deg)`; await attendre(190);
+  C.classList.remove('imprime'); const cale = R.clientHeight - vue; void cale; K.style.transition = 'transform .85s cubic-bezier(.25,.9,.3,1)'; K.style.transform = 'none'; await attendre(calme ? 0 : 950); R.classList.add('libre');
+  // puis le mot s'écrit à la main
+  const cible = Math.max(0, T.offsetTop + K.offsetTop - R.clientHeight * .42); await attendre(vite ? 0 : 1300); if (cible > R.scrollTop) R.scrollTo({ top: cible, behavior: calme ? 'auto' : 'smooth' }); await attendre(vite ? 100 : 700);
+  for (const [i, d] of E.entries()) { const n = lignes[i].length; if (!n) { d.classList.add('ecrite'); await attendre(vite ? 0 : 220); continue; } const ms = vite ? 60 : n * 46; d.style.transitionDuration = ms + 'ms'; void d.offsetWidth; d.classList.add('ecrite'); const f = performance.now() + ms; while (performance.now() < f && !(vite && ms > 60)) { son.plume(); await attendre(170); } if (vite) d.style.transitionDuration = '60ms'; }
+  await attendre(900); $('suite').hidden = false; $('rouleau').scrollTo({ top: 9999, behavior: 'smooth' });
 };
-$('revoir').onclick = () => { $('lettre').hidden = true; etape = 'tourne'; $('lire').hidden = false; };
+$('revoir').onclick = () => { $('caisse').hidden = true; etape = 'tourne'; $('lire').hidden = false; };
 $('essayer').onclick = () => { $('voile').classList.add('la'); setTimeout(() => { location.href = 'essayage.html' + location.search; }, 650); };
 addEventListener('pageshow', e => { if (e.persisted) $('voile').classList.remove('la'); });
 
@@ -151,6 +171,9 @@ let avant = 0; requestAnimationFrame(function image_(ms) { const t = ms / 1000, 
 (async () => {
   await charger(suite('a'), v => { $('partir').textContent = `Une seconde… ${Math.round(v * 100)} %`; });
   $('partir').textContent = 'M\u2019approcher'; $('partir').disabled = false;
-  for (const q of ['b', 'c', 'd']) await charger(suite(q));
+  for (const q of ['b', 'c']) await charger(suite(q));
+  const reduites = Array.from({ length: TOUR / 5 }, (_, i) => i * 5); await charger([...reduites.map(i => nom('e', i)), ...grossier().slice(0, 60)]);
+  for (const i of reduites) { const n = nom('e', i); if (blobs.has(n)) try { petites.set(i, await createImageBitmap(blobs.get(n))); } catch (e) { /* vue ignorée */ } }
+  await charger(grossier().slice(60));
 })();
-window.__c = { aller, get etape() { return etape; }, get image() { return partie + Math.round(image); }, get charge() { return blobs.size; }, get rates() { return rates; }, poser(q, i) { etape = 'fixe'; partie = q; image = i; }, get prete() { return pret.has(nom(partie, tour(partie, Math.round(image)))); } };
+window.__c = { aller, get etape() { return etape; }, get image() { return partie + Math.round(image); }, get charge() { return blobs.size; }, get allure() { return Math.round(allure); }, get reduite() { return [...petites.values()].includes(montree); }, get pret() { return complet('d'); }, get rates() { return rates; }, poser(q, i) { etape = 'fixe'; partie = q; image = i; }, get prete() { return pret.has(nom(partie, tour(partie, Math.round(image)))); } };

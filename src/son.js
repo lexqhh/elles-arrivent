@@ -19,6 +19,8 @@ function souffleDe(type, f0, f1, q, v, d, retard = 0) { // bruit filtré, envelo
 export function satin(v = 1) { souffleDe('bandpass', 2600 + Math.random() * 900, 1700, .8, .05 * v, .16); }
 export function dechire(v = 1) { for (let i = 0; i < 5; i++) souffleDe('bandpass', 1500 + Math.random() * 4200, 900 + Math.random() * 1500, 1.4, (.10 + Math.random() * .14) * v, .035 + Math.random() * .05, i * .016 + Math.random() * .012); }
 export function couvercle() { souffleDe('lowpass', 300, 90, .7, .55, .16); souffleDe('bandpass', 420, 2600, .7, .13, .75, .1); souffleDe('highpass', 3000, 5200, .5, .035, 1.1, .5); }
+export function imprime() { for (let i = 0; i < 4; i++) souffleDe('bandpass', 1900, 2300, 6, .10, .016, i * .023); }
+export function arrache() { souffleDe('bandpass', 1800, 6200, .9, .30, .16); }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function lame(m, t, v = .12, dur = 1.8) { // lame de boîte à musique
   [[1, 1], [2.01, .28], [5.4, .09]].forEach(([k, a]) => {

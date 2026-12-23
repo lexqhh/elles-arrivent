@@ -20,9 +20,29 @@
 </section>
 <i id="doigt" hidden></i>
 <p id="consigne" role="status"></p>
-<button id="lire" class="semelle" hidden>Lire le mot</button>
-<section id="lettre" hidden>
-  <div id="feuille"><div id="texte"></div></div>
+<button id="lire" class="semelle" hidden>Voir le ticket</button>
+<section id="caisse" hidden>
+  <div id="rouleau"><article id="ticket">
+    <header><svg viewBox="0 0 300 92" preserveAspectRatio="none" aria-hidden="true"><g id="bandes"></g></svg><b>adidas</b></header>
+    <div class="corps">
+      <h2>Ticket cadeau</h2>
+      <p class="centre">Atelier du Père Noël, caisse 24<br>24 décembre 2026</p>
+      <hr>
+      <dl>
+        <div><dt>1 paire VL Court Bold<small>noir et rosé, semelle gomme</small></dt><dd>offerte</dd></div>
+        <div><dt>1 papier cadeau<small>déchiré par la cliente</small></dt><dd>offert</dd></div>
+        <div><dt>Livraison en traîneau<small>les rennes font au mieux</small></dt><dd>en route</dd></div>
+      </dl>
+      <hr>
+      <dl class="total"><div><dt>À payer</dt><dd>1 bisou</dd></div></dl>
+      <hr>
+      <div id="texte"></div>
+      <hr>
+      <svg id="sapin" viewBox="0 0 200 150" role="img" aria-label="Un sapin en code-barres"></svg>
+      <p class="centre">Ni repris, ni échangé,<br>sauf contre un câlin</p>
+    </div>
+  </article></div>
+  <div id="fente" aria-hidden="true"></div>
   <div id="suite" hidden><button id="essayer" class="semelle">Les essayer</button><button id="revoir" class="discret">Revoir les chaussures</button></div>
 </section>
 <div id="voile"></div>
