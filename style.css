@@ -1,0 +1,19 @@
+@font-face{font-family:"Playwrite FR Moderne";src:url(polices/ecriture.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(polices/titre.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--nuit:#101b3d;--soir:#34488a;--neige:#e4ecf8;--gomme:#dca574;--gomme-ombre:#b97f50;--gomme-bas:#8f5c36;--creme:#f1e2b6;--noir:#17181c;
+  --haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--neige);font-family:"Bricolage Grotesque",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+canvas{display:block}
+h1,p{margin:0;text-wrap:balance}
+h1{font-weight:700;font-size:clamp(2rem,9.4vw,3rem);line-height:1.04;letter-spacing:-.025em}
+p{font-size:1.125rem;line-height:1.45}
+/* Le bouton reprend la semelle : trois étages de gomme */
+.semelle{appearance:none;border:0;cursor:pointer;font:650 1.1875rem/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--noir);background:var(--gomme);
+  min-height:58px;padding:0 30px;border-radius:26px 30px 22px 20px/26px 30px 20px 18px;box-shadow:0 6px 0 var(--gomme-ombre),0 12px 0 var(--gomme-bas);margin-bottom:12px;transition:transform .12s,box-shadow .12s;touch-action:manipulation}
+.semelle:active{transform:translateY(8px);box-shadow:0 2px 0 var(--gomme-ombre),0 4px 0 var(--gomme-bas)}
+.semelle:disabled{opacity:.75}
+.discret{appearance:none;border:0;background:none;color:inherit;font:500 1.0625rem/1.2 "Bricolage Grotesque",system-ui,sans-serif;text-decoration:underline;text-underline-offset:.25em;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--creme);outline-offset:4px}
+[hidden]{display:none!important}

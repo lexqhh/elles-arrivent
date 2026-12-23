@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#101b3d">
+<title>Essaie-les</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="essayage.css">
+</head>
+<body>
+<div id="scene"><canvas id="camera"></canvas><canvas id="chaussures"></canvas></div>
+
+<section id="depart" class="ecran">
+  <div class="bloc">
+    <h1>Maintenant, filme tes pieds</h1>
+    <p>Mets-toi debout, pieds nus ou en chaussettes, dans une pièce bien éclairée. Tiens le téléphone devant toi et vise tes pieds.</p>
+    <button id="ouvrir" class="semelle">Ouvrir la caméra</button>
+  </div>
+</section>
+
+<section id="attente" class="ecran" hidden>
+  <div class="bloc"><p id="attente-texte" role="status">Les chaussures lacent leurs lacets…</p><div class="jauge"><i id="jauge"></i></div></div>
+</section>
+
+<section id="souci" class="ecran" hidden>
+  <div class="bloc">
+    <h1 id="souci-titre"></h1><p id="souci-texte"></p>
+    <button id="reessayer" class="semelle">Réessayer</button>
+  </div>
+</section>
+
+<svg id="formes" viewBox="-110 -110 220 230" aria-hidden="true"><path d="M0 92C-16 92-22 78-21 60C-20 38-27 22-31 2C-35-20-34-42-29-54C-27-62-19-63-17-57C-14-68-5-70-2-62C1-73 9-73 12-64C15-78 34-80 36-60C38-42 30-26 27-6C24 16 23 38 22 60C21 78 15 92 0 92Z" transform="translate(-50 0) rotate(-5)"/><path d="M0 92C-16 92-22 78-21 60C-20 38-27 22-31 2C-35-20-34-42-29-54C-27-62-19-63-17-57C-14-68-5-70-2-62C1-73 9-73 12-64C15-78 34-80 36-60C38-42 30-26 27-6C24 16 23 38 22 60C21 78 15 92 0 92Z" transform="translate(50 0) scale(-1 1) rotate(-5)"/></svg>
+
+<div id="aide" hidden role="status"></div>
+<div id="barre" hidden>
+  <button id="manuel" class="discret" hidden>Les placer avec le doigt</button>
+  <button id="photo" aria-label="Prendre la photo"><span></span></button>
+</div>
+<div id="flash"></div>
+
+<section id="apercu" hidden>
+  <img id="image" alt="Ta photo avec les chaussures">
+  <div class="actions"><button id="garder" class="semelle">Garder la photo</button><button id="refaire" class="discret">En faire une autre</button></div>
+</section>
+
+<script src="vendor/webarrocks/WebARRocksHand.js"></script>
+<script src="vendor/webarrocks/three.min.js"></script>
+<script src="vendor/webarrocks/GLTFLoader.js"></script>
+<script src="vendor/webarrocks/HandTrackerThreeHelper.js"></script>
+<script src="vendor/webarrocks/OneEuroLMStabilizer.js"></script>
+<script src="essayage.js"></script>
+</body>
+</html>
