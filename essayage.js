@@ -8,7 +8,7 @@
 
   // Repère du suivi : X = côté, Y = vers les orteils, Z = vers le haut.
   const MODELES = {
-    vraie: { url: 'modeles/chaussure.glb', echelle: 1.3, position: [0.02, 0.045, -0.43], tourne: true, cuit: false, bas: -0.43 }
+    vraie: { url: 'modeles/chaussure.glb', echelle: 1.35, position: [0.02, 0.045, -0.43], tourne: true, cuit: false, bas: -0.43 }
   };
   const modele = MODELES[params.get('modele')] || MODELES.vraie;
 
@@ -65,11 +65,12 @@
     m.geometry = n; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.updateMatrix();
   }
 
-  function lumieres(scene) {
-    if (modele.cuit) return;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f86, 1.25));
-    const a = new THREE.DirectionalLight(0xfff4e4, 1.5); a.position.set(-2, 5, 4); scene.add(a);
-    const b = new THREE.DirectionalLight(0xdfe8ff, .7); b.position.set(3, 2, -1); scene.add(b);
+  function lumieres(scene) { // une pièce simple, floutée, sert de reflets
+    const piece = new THREE.Scene(), mur = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0x8d8780, side: THREE.BackSide })); piece.add(mur);
+    const lampe = (c, k, x, y, z, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); piece.add(m); };
+    lampe(0xfff1dc, 7, 0, 4.6, 1, 4, 3); lampe(0xe6efff, 4, -4.6, 1.5, 0, 3, 4); lampe(0xffffff, 1.6, 4.6, 0, 2, 2, 4);
+    const g = new THREE.PMREMGenerator(three.renderer); scene.environment = g.fromScene(piece, .04).texture; g.dispose();
+    const a = new THREE.DirectionalLight(0xfff4e4, .7); a.position.set(-1.5, 5, 3); scene.add(a);
   }
 
   // ---------- démarrage ----------
@@ -116,16 +117,11 @@
       groupe.add(chaussure, ombre());
       groupe.updateMatrixWorld(true);
       HandTrackerThreeHelper.add_threeObject(groupe);
-      if (modele.tourne) { // chaussure gauche : logos remis dans le bon sens
-        const flanc = await new Promise(ok => new THREE.TextureLoader().load('modeles/flanc-gauche.jpg', ok, undefined, () => ok(null)));
-        if (flanc) { flanc.flipY = false; flanc.encoding = THREE.sRGBEncoding; }
-        const nomme = (o, n) => { for (let q = o; q; q = q.parent) if (q.name === n) return true; return false; }, faits = new Set();
-        three.trackersLeft.forEach(tr => tr.traverse(o => {
-          if (!o.isMesh) return;
-          if (nomme(o, 'talon') && !faits.has(o.geometry)) { faits.add(o.geometry); const v = o.geometry.attributes.uv; for (let i = 0; i < v.count; i++) v.setX(i, 1 - v.getX(i)); v.needsUpdate = true; }
-          if (nomme(o, 'lateral') && flanc) { o.material = o.material.clone(); o.material.map = flanc; }
-        }));
-      }
+      // chaussure gauche : mêmes formes en miroir, logos remis dans le bon sens
+      const image = (u, srgb) => new Promise(ok => new THREE.TextureLoader().load(u, t => { t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; ok(t); }, undefined, () => ok(null)));
+      const [couleurG, reliefG] = await Promise.all([image('modeles/gauche-couleur.jpg', true), image('modeles/gauche-relief.jpg')]), fin = three.renderer.capabilities.getMaxAnisotropy();
+      const regle = (o, g) => { if (!o.isMesh || !o.material.map || !o.material.isMeshStandardMaterial) return; if (g && couleurG && reliefG) { o.material = o.material.clone(); o.material.map = couleurG; o.material.normalMap = reliefG; } o.material.envMapIntensity = .58; [o.material.map, o.material.normalMap].forEach(t => { t.anisotropy = fin; t.needsUpdate = true; }); };
+      groupe.traverse(o => regle(o, false)); three.trackersRight.forEach(tr => tr.traverse(o => regle(o, false))); three.trackersLeft.forEach(tr => tr.traverse(o => regle(o, true)));
       const occ = masque.children[0];
       occ.scale.multiplyScalar(.95); occ.position.add(new THREE.Vector3(0, -.02, 0));
       jambeSeule(occ);

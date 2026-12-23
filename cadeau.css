@@ -1,0 +1,25 @@
+#fond{position:fixed;inset:-40px;background:url(images/a000.webp) center 30%/cover;filter:blur(28px) brightness(.55)}
+#scene{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#accueil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(56px + var(--haut)) 28px calc(34px + var(--bas));transition:opacity .8s;pointer-events:none;background:linear-gradient(rgba(10,17,42,.78),rgba(10,17,42,.45) 26%,transparent 44%)}
+#accueil h1{max-width:11em;text-shadow:0 2px 24px rgba(8,13,34,.7)}
+#accueil .semelle{pointer-events:auto}
+#accueil.parti{opacity:0}#accueil.parti .semelle{pointer-events:none}
+#consigne{position:fixed;left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 40px);top:calc(58px + var(--haut));text-align:center;font-weight:650;font-size:1.625rem;line-height:1.2;letter-spacing:-.01em;text-shadow:0 2px 22px rgba(8,13,34,.95),0 0 4px rgba(8,13,34,.6);opacity:0;transition:opacity .45s;pointer-events:none;text-wrap:balance;white-space:pre-line}
+#consigne.la{opacity:1}
+/* le doigt qui montre le geste */
+#doigt{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(255,255,255,.34);border:3px solid #fff;box-shadow:0 4px 22px rgba(8,13,34,.55);pointer-events:none;animation:geste 1.9s cubic-bezier(.45,0,.3,1) infinite}
+@keyframes geste{0%{opacity:0;transform:translate(var(--x0),var(--y0)) scale(1.3)}18%{opacity:1;transform:translate(var(--x0),var(--y0))}72%{opacity:1;transform:translate(var(--x1),var(--y1))}92%,100%{opacity:0;transform:translate(var(--x1),var(--y1)) scale(1.2)}}
+@media(prefers-reduced-motion:reduce){#doigt{animation-duration:4s}}
+#suite{display:flex;flex-direction:column;align-items:center;gap:6px}
+#lire{position:fixed;left:50%;bottom:calc(34px + var(--bas));translate:-50% 0;white-space:nowrap}
+#lettre{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:22px;padding:calc(20px + var(--haut)) 16px calc(26px + var(--bas));background:rgba(12,20,48,.62)}
+/* papier d'écolier */
+#feuille{--i:2.55rem;flex:0 1 auto;margin:auto 0;width:100%;max-width:32rem;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:calc(var(--i)*1) 20px var(--i) 62px;color:#1c2f7c;border-radius:3px;
+  background:linear-gradient(90deg,transparent 47px,#e58aa0 47px 49px,transparent 49px),repeating-linear-gradient(transparent 0 calc(var(--i) - 1.5px),#9fabdd calc(var(--i) - 1.5px) var(--i)) 0 calc(var(--i)*.73),repeating-linear-gradient(transparent 0 calc(var(--i)/4 - 1px),#dde3f5 calc(var(--i)/4 - 1px) calc(var(--i)/4)) 0 calc(var(--i)*.73),#fff;background-attachment:local;
+  box-shadow:0 24px 60px rgba(5,9,26,.5);animation:pose .7s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes pose{from{transform:translateY(60%) rotate(5deg);opacity:0}}
+#texte{font-family:"Playwrite FR Moderne",cursive;font-size:1.08rem;line-height:var(--i)}
+#texte .ligne{min-height:var(--i);white-space:nowrap;clip-path:inset(-40% 100% -40% -4%)}
+#texte .ligne.ecrite{clip-path:inset(-40% -4% -40% -4%);transition:clip-path linear}
+#voile{position:fixed;inset:0;background:var(--nuit);opacity:0;pointer-events:none;transition:opacity .7s}#voile.la{opacity:1}

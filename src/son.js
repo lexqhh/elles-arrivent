@@ -10,17 +10,15 @@ export function ouvrirSon() {
   bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-export function pas(force = 1) { // neige qui craque : une rafale de petits grains
-  if (!ctx) return;
-  const t = ctx.currentTime;
-  for (let i = 0; i < 9; i++) {
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), q = t + i * .013 + Math.random() * .012;
-    s.buffer = bruit; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 2600 - i * 60; f.Q.value = 1.1;
-    const v = force * (.2 - i * .017) * (.6 + Math.random() * .6);
-    g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(v, q + .003); g.gain.exponentialRampToValueAtTime(.0008, q + .05 + Math.random() * .03);
-    s.connect(f); f.connect(g); g.connect(sortie); s.start(q, Math.random() * .8, .12);
-  }
+function souffleDe(type, f0, f1, q, v, d, retard = 0) { // bruit filtré, enveloppe courte
+  if (!ctx) return; const t = ctx.currentTime + retard, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = bruit; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .25); g.gain.exponentialRampToValueAtTime(.0005, t + d);
+  s.connect(f); f.connect(g); g.connect(sortie); s.start(t, Math.random() * .8, d + .05);
 }
+export function satin(v = 1) { souffleDe('bandpass', 2600 + Math.random() * 900, 1700, .8, .05 * v, .16); }
+export function dechire(v = 1) { for (let i = 0; i < 5; i++) souffleDe('bandpass', 1500 + Math.random() * 4200, 900 + Math.random() * 1500, 1.4, (.10 + Math.random() * .14) * v, .035 + Math.random() * .05, i * .016 + Math.random() * .012); }
+export function couvercle() { souffleDe('lowpass', 300, 90, .7, .55, .16); souffleDe('bandpass', 420, 2600, .7, .13, .75, .1); souffleDe('highpass', 3000, 5200, .5, .035, 1.1, .5); }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function lame(m, t, v = .12, dur = 1.8) { // lame de boîte à musique
   [[1, 1], [2.01, .28], [5.4, .09]].forEach(([k, a]) => {

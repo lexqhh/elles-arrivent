@@ -5,24 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#101b3d">
-<title>Un cadeau en chemin</title>
+<title>Un cadeau dans la neige</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="images/a000.webp" as="image">
 <link rel="preload" href="polices/titre.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="histoire.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cadeau.css">
 </head>
 <body>
-<canvas id="monde" aria-label="Un chemin de neige, la nuit de Noël"></canvas>
+<div id="fond"></div>
+<canvas id="scene" aria-label="Un paquet rouge posé dans la neige, devant des sapins illuminés"></canvas>
 <section id="accueil">
-  <h1>Maman, ton cadeau a raté le train</h1>
-  <p>Il a décidé de venir à pied.</p>
-  <button id="partir" class="semelle" disabled>Il se prépare…</button>
+  <h1>Maman, il y a un paquet pour toi</h1>
+  <button id="partir" class="semelle" disabled>Une seconde…</button>
 </section>
+<i id="doigt" hidden></i>
 <p id="consigne" role="status"></p>
 <button id="lire" class="semelle" hidden>Lire le mot</button>
 <section id="lettre" hidden>
   <div id="feuille"><div id="texte"></div></div>
-  <button id="essayer" class="semelle" hidden>Les essayer</button>
+  <div id="suite" hidden><button id="essayer" class="semelle">Les essayer</button><button id="revoir" class="discret">Revoir les chaussures</button></div>
 </section>
 <div id="voile"></div>
-<script type="module" src="histoire.js"></script>
+<script type="module" src="cadeau.js"></script>
 </body>
 </html>
