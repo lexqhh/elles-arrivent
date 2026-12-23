@@ -8,10 +8,9 @@
 
   // Repère du suivi : X = côté, Y = vers les orteils, Z = vers le haut.
   const MODELES = {
-    demo: { url: 'modeles/demo.glb', echelle: 0.95, position: [0, -0.02, 0], cuit: true, bas: -0.29 },
     vraie: { url: 'modeles/chaussure.glb', echelle: 1.3, position: [0.02, 0.045, -0.43], tourne: true, cuit: false, bas: -0.43 }
   };
-  const modele = MODELES[params.get('modele')] || MODELES[window.MODELE_ESSAYAGE || 'vraie'];
+  const modele = MODELES[params.get('modele')] || MODELES.vraie;
 
   let three = null, enMarche = false, manuel = null, prendre = false, photo = null;
   let vus = 0, dernierVu = 0, debut = 0;
