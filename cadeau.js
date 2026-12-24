@@ -138,11 +138,11 @@ async function lireMessage() {
   try {
     const cle = new URLSearchParams(location.hash.slice(1)).get('k'), r = await fetch('message.json'); if (!r.ok) throw 0; const m = await r.json(); if (m.clair) return m.clair; if (!cle) throw 0;
     const k = await crypto.subtle.importKey('raw', deB64(cle), 'AES-GCM', false, ['decrypt']); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(m.iv) }, k, deB64(m.texte)));
-  } catch (e) { return 'Joyeux Noël Maman.\nJe t’aime.'; }
+  } catch (e) { return 'Joyeux Noël Maman.'; }
 }
 const message = lireMessage();
 { // trois bandes surpiquées, puis un sapin en code-barres
-  let g = ''; for (let i = 0; i < 3; i++) { const u = 18 + i * 84; g += `<path d="M${u} 92l62-92h52l-62 92z" fill="#e3bfae"/>`; for (let k = 1; k < 5; k++) g += `<path d="M${u + k * 10.4} 92l62-92" stroke="#5a3a34" stroke-width="1.5" stroke-dasharray="4.5 3.5"/>`; } $('bandes').innerHTML = g;
+  let g = ''; for (let i = 0; i < 3; i++) { const u = 18 + i * 84; g += `<path d="M${u} 92l62-92h52l-62 92z" fill="#e0cfb4"/>`; for (let k = 1; k < 5; k++) g += `<path d="M${u + k * 10.4} 92l62-92" stroke="#4f4234" stroke-width="1.5" stroke-dasharray="4.5 3.5"/>`; } $('bandes').innerHTML = g;
   let b = '', x0 = 14, n = 7; const suivant = () => (n = (n * 73 + 41) % 101) / 101; while (x0 < 186) { const w = 1.4 + suivant() * 4.2, c = Math.abs(x0 + w / 2 - 100) / 86, noir = (y0, y1) => { if (y1 - y0 > 1) b += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="${(y1 - y0).toFixed(1)}" fill="#1b1719"/>`; }; let sol = 12; for (let q = 0; q < 3; q++) { const large = .40 + q * .29, base = 50 + q * 39, h = 38 + q * 14; if (c < large) noir(Math.max(sol, base - (1 - c / large) * h), base); sol = base + 4; } if (c < .11) noir(132, 148); x0 += w + 1.3 + suivant() * 2.6; } b += '<path d="M100 1l2.600 5.700 6.200.700-4.600 4.200 1.300 6.100-5.500-3.100-5.500 3.100 1.300-6.100-4.600-4.200 6.200-.700z" fill="#c08a2e"/>'; $('sapin').innerHTML = b;
 }
 let vite = calme; $('caisse').addEventListener('click', () => { vite = true; });

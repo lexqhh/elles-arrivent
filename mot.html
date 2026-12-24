@@ -19,7 +19,7 @@ main{display:flex;flex-direction:column;align-items:center;gap:26px;padding:calc
 #ticket .corps{padding:22px 20px 30px;background:linear-gradient(90deg,rgba(120,84,30,.10),transparent 9% 91%,rgba(120,84,30,.10))}
 #ticket h2{margin:0 0 6px;font:750 1.75rem/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.025em;text-align:center}
 #ticket p{font-size:.875rem;line-height:1.45}.centre{text-align:center}
-#ticket hr{border:0;height:2px;margin:16px 0;background:repeating-linear-gradient(90deg,#b98a78 0 7px,transparent 7px 12px)}
+#ticket hr{border:0;height:2px;margin:16px 0;background:repeating-linear-gradient(90deg,#b39b78 0 7px,transparent 7px 12px)}
 #ticket dl{margin:0;display:grid;gap:12px}#ticket dl div{display:flex;justify-content:space-between;gap:14px}
 #ticket dd{margin:0;white-space:nowrap}#ticket small{display:block;font-size:.8125rem;color:#6d5a4c}
 #ticket .total{font:750 1.5rem/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
@@ -39,17 +39,17 @@ main{display:flex;flex-direction:column;align-items:center;gap:26px;padding:calc
       <p class="centre">Atelier du Père Noël, caisse 24<br>24 décembre 2026</p>
       <hr>
       <dl>
-        <div><dt>1 paire VL Court Bold<small>noir et rosé, semelle gomme</small></dt><dd>offerte</dd></div>
+        <div><dt>1 paire VL Court Bold<small>noir et beige</small></dt><dd>offerte</dd></div>
         <div><dt>1 papier cadeau<small>déchiré par la cliente</small></dt><dd>offert</dd></div>
         <div><dt>Livraison en traîneau<small>les rennes font au mieux</small></dt><dd>en route</dd></div>
       </dl>
       <hr>
-      <dl class="total"><div><dt>À payer</dt><dd>1 bisou</dd></div></dl>
+      <dl class="total"><div><dt>Payé par</dt><dd>tes deux fils</dd></div></dl>
       <hr>
       <textarea id="texte" rows="2" maxlength="600" spellcheck="true" lang="fr" aria-label="Ton mot" placeholder="Touche ici et écris ton mot"></textarea>
       <hr>
       <svg id="sapin" viewBox="0 0 200 150" role="img" aria-label="Un sapin en code-barres"></svg>
-      <p class="centre">Ni repris, ni échangé,<br>sauf contre un câlin</p>
+      <p class="centre">Mauvaise taille ? On échange.<br>Les câlins, on les garde.</p>
     </div>
   </article>
 <button id="copier" class="semelle">Copier mon mot</button>
@@ -58,7 +58,7 @@ main{display:flex;flex-direction:column;align-items:center;gap:26px;padding:calc
 // page d'essai : le texte reste sur le téléphone, rien n'est envoyé
 const $ = i => document.getElementById(i), T = $('texte');
 {
-  let g = ''; for (let i = 0; i < 3; i++) { const u = 18 + i * 84; g += `<path d="M${u} 92l62-92h52l-62 92z" fill="#e3bfae"/>`; for (let k = 1; k < 5; k++) g += `<path d="M${u + k * 10.4} 92l62-92" stroke="#5a3a34" stroke-width="1.5" stroke-dasharray="4.5 3.5"/>`; } $('bandes').innerHTML = g;
+  let g = ''; for (let i = 0; i < 3; i++) { const u = 18 + i * 84; g += `<path d="M${u} 92l62-92h52l-62 92z" fill="#e0cfb4"/>`; for (let k = 1; k < 5; k++) g += `<path d="M${u + k * 10.4} 92l62-92" stroke="#4f4234" stroke-width="1.5" stroke-dasharray="4.5 3.5"/>`; } $('bandes').innerHTML = g;
   let b = '', x0 = 14, n = 7; const suivant = () => (n = (n * 73 + 41) % 101) / 101; while (x0 < 186) { const w = 1.4 + suivant() * 4.2, c = Math.abs(x0 + w / 2 - 100) / 86, noir = (y0, y1) => { if (y1 - y0 > 1) b += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="${(y1 - y0).toFixed(1)}" fill="#1b1719"/>`; }; let sol = 12; for (let q = 0; q < 3; q++) { const large = .40 + q * .29, base = 50 + q * 39, h = 38 + q * 14; if (c < large) noir(Math.max(sol, base - (1 - c / large) * h), base); sol = base + 4; } if (c < .11) noir(132, 148); x0 += w + 1.3 + suivant() * 2.6; } b += '<path d="M100 1l2.600 5.700 6.200.700-4.600 4.200 1.300 6.100-5.500-3.100-5.500 3.100 1.300-6.100-4.600-4.200 6.200-.700z" fill="#c08a2e"/>'; $('sapin').innerHTML = b;
 }
 const ajuste = () => { T.style.height = 'auto'; T.style.height = T.scrollHeight + 'px'; };
