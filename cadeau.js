@@ -148,7 +148,7 @@ const message = lireMessage();
 let vite = calme; $('caisse').addEventListener('click', () => { vite = true; });
 $('lire').onclick = async () => {
   etape = 'lettre'; appui = null; consigne(''); $('lire').hidden = true; const C = $('caisse'), R = $('rouleau'), K = $('ticket'), T = $('texte'); C.hidden = false; if (T.childElementCount) return;
-  C.classList.add('imprime'); K.style.visibility = 'hidden'; const txt = (await message).trim(); await document.fonts.load('1rem "Playwrite FR Moderne"').catch(() => {});
+  C.classList.add('imprime'); K.style.visibility = 'hidden'; const mot = (await message).trim().split('\n'), paye = /^Payé par : (.+)$/.exec(mot[0]); if (paye) { $('payeur').textContent = paye[1]; mot.shift(); } const txt = mot.join('\n').trim(); await document.fonts.load('1rem "Playwrite FR Moderne"').catch(() => {});
   const large = T.clientWidth, jauge = document.createElement('span'); jauge.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; T.append(jauge); const lignes = [];
   for (const par of txt.split('\n')) { let l = ''; for (const mot of par.split(' ')) { jauge.textContent = l ? l + ' ' + mot : mot; if (jauge.offsetWidth > large && l) { lignes.push(l); l = mot; } else l = jauge.textContent; } lignes.push(l); }
   T.textContent = ''; const E = lignes.map(l => { const d = document.createElement('div'); d.className = 'ligne'; d.textContent = l; T.append(d); return d; });
