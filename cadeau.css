@@ -13,7 +13,7 @@
 @media(prefers-reduced-motion:reduce){#doigt{animation-duration:4s}}
 #suite{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:56px 20px calc(16px + var(--bas));background:linear-gradient(transparent,rgba(10,16,40,.94) 45%);animation:voir .6s;pointer-events:none}#suite button{pointer-events:auto}
 #lire{position:fixed;left:50%;bottom:calc(34px + var(--bas));translate:-50% 0;white-space:nowrap}
-/* ticket de caisse : papier crème du talon, haut noir de la tige, bandes rosées, fente de gomme */
+/* ticket de caisse : papier crème du talon, haut noir de la tige, bandes beiges, fente de gomme */
 #caisse{--slot:calc(64px + var(--bas));position:fixed;inset:0;background:rgba(10,16,40,.66);animation:voir .5s}
 @keyframes voir{from{opacity:0}}
 #rouleau{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:calc(26px + var(--haut)) 0 calc(190px + var(--bas))}
@@ -27,7 +27,7 @@
 #ticket .corps{padding:22px 20px 30px;background:linear-gradient(90deg,rgba(120,84,30,.10),transparent 9% 91%,rgba(120,84,30,.10))}
 #ticket h2{margin:0 0 6px;font:750 1.75rem/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.025em;text-align:center}
 #ticket p{font-size:.875rem;line-height:1.45}.centre{text-align:center}
-#ticket hr{border:0;height:2px;margin:16px 0;background:repeating-linear-gradient(90deg,#b98a78 0 7px,transparent 7px 12px)}
+#ticket hr{border:0;height:2px;margin:16px 0;background:repeating-linear-gradient(90deg,#b39b78 0 7px,transparent 7px 12px)}
 #ticket dl{margin:0;display:grid;gap:12px}#ticket dl div{display:flex;justify-content:space-between;gap:14px}
 #ticket dd{margin:0;white-space:nowrap}#ticket small{display:block;font-size:.8125rem;color:#6d5a4c}
 #ticket .total{font:750 1.5rem/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
